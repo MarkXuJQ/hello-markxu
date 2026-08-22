@@ -1,191 +1,200 @@
-import { useState } from "react";
+import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
+import type { IconType } from "react-icons";
 import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  Mail,
-  ScanLine,
-  Sparkles,
-} from "lucide-react";
+  RiBilibiliLine,
+  RiQqLine,
+  RiTwitterXFill,
+  RiZhihuLine,
+} from "react-icons/ri";
+import { SiXiaohongshu } from "react-icons/si";
+import { TwikooComments } from "./TwikooComments";
 import "./hello.css";
 
-const CONTACT_EMAIL = "xujianqiao86@gmail.com";
-const EMAIL_SUBJECT = encodeURIComponent("我在你的 T 恤上扫到了二维码");
-const EMAIL_BODY = encodeURIComponent(
-  "你好 Mark，我是在你的 T 恤上扫到这个二维码的。\n\n我在：",
-);
-
 const CONTACT_QQ = "2960278146";
-const SOCIAL_LINKS = [
-  { label: "个人博客", value: "markxu.icu", href: "https://markxu.icu/" },
-  { label: "GitHub", value: "MarkXuJQ", href: "https://github.com/MarkXuJQ" },
+
+type SocialLink = {
+  label: string;
+  value: string;
+  href: string;
+  tone: "bilibili" | "x" | "zhihu" | "xiaohongshu" | "qq";
+  Icon: IconType;
+};
+
+const SOCIAL_LINKS: SocialLink[] = [
   {
     label: "Bilibili",
     value: "351772037",
     href: "https://space.bilibili.com/351772037",
+    tone: "bilibili",
+    Icon: RiBilibiliLine,
   },
   {
     label: "X / Twitter",
     value: "MXu269",
     href: "https://x.com/MXu269/articles",
+    tone: "x",
+    Icon: RiTwitterXFill,
   },
   {
     label: "知乎",
     value: "mark-81-75",
     href: "https://www.zhihu.com/people/mark-81-75",
+    tone: "zhihu",
+    Icon: RiZhihuLine,
   },
   {
     label: "小红书",
     value: "Mark Xu",
     href: "https://www.xiaohongshu.com/user/profile/62f4f889000000001e01e89e",
+    tone: "xiaohongshu",
+    Icon: SiXiaohongshu,
   },
   {
     label: "QQ",
     value: CONTACT_QQ,
     href: `https://wpa.qq.com/msgrd?v=3&uin=${CONTACT_QQ}&site=qq&menu=yes`,
-  },
-  {
-    label: "邮箱",
-    value: CONTACT_EMAIL,
-    href: `mailto:${CONTACT_EMAIL}?subject=${EMAIL_SUBJECT}&body=${EMAIL_BODY}`,
+    tone: "qq",
+    Icon: RiQqLine,
   },
 ];
 
 export function Hello() {
-  const [isQqCopied, setIsQqCopied] = useState(false);
-
-  const handleCopyQq = async () => {
-    try {
-      await navigator.clipboard.writeText(CONTACT_QQ);
-      setIsQqCopied(true);
-      window.setTimeout(() => setIsQqCopied(false), 1800);
-    } catch {
-      window.prompt("复制 QQ 号", CONTACT_QQ);
-    }
-  };
-
   return (
     <div className="hello-page">
       <div className="hello-page__noise" aria-hidden="true" />
 
-      <div className="hello-shell">
-        <main className="hello-main">
-          <section className="hello-intro" aria-labelledby="hello-title">
-            <div className="hello-eyebrow">
-              <ScanLine size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span>T-SHIRT / QR NOTE</span>
-              <span className="hello-eyebrow__number">001</span>
-            </div>
-
+      <main className="hello-shell">
+        <section className="hello-hero" aria-labelledby="hello-title">
+          <div className="hello-greeting">
             <h1 id="hello-title" className="hello-title">
-              你扫到了
+              <em>哇！</em>
               <br />
-              <em>这里。</em>
+              <span>
+                被你<em>扫到了</em>！
+              </span>
             </h1>
+          </div>
 
+          <div className="hello-hero__copy">
+            <p className="hello-hero__subtitle">你好啊，陌生人！</p>
             <p className="hello-lede">
-              那我们就算见过面了。
-              <br />
-              如果你愿意，交个朋友？
+              既然你来到这里，我们就算见过面了！
+               <br />
+              不介意的话，交个朋友吧！
             </p>
+          </div>
 
-            <div className="hello-sticker" aria-hidden="true">
-              <span className="hello-sticker__orbit hello-sticker__orbit--outer" />
-              <span className="hello-sticker__orbit hello-sticker__orbit--inner" />
-              <span className="hello-sticker__top">NICE TO MEET YOU</span>
-              <strong>HELLO</strong>
-              <span className="hello-sticker__bottom">FROM A T-SHIRT</span>
-              <Sparkles className="hello-sticker__sparkle" size={20} />
+          <div className="hello-sticker" aria-hidden="true">
+            <span className="hello-sticker__orbit hello-sticker__orbit--outer" />
+            <span className="hello-sticker__orbit hello-sticker__orbit--inner" />
+            <span className="hello-sticker__top">NICE TO MEET YOU</span>
+            <strong>HELLO</strong>
+            <span className="hello-sticker__bottom">FROM A T-SHIRT</span>
+            <Sparkles className="hello-sticker__sparkle" size={20} />
+          </div>
+
+          <a className="hello-scroll-cue" href="#profile">
+            <span>往下看看</span>
+            <ArrowDown size={15} aria-hidden="true" />
+          </a>
+        </section>
+
+        <section
+          id="profile"
+          className="hello-blog-section"
+          aria-labelledby="profile-title"
+        >
+          <div className="hello-profile-intro">
+            <div className="hello-avatar-frame">
+              <img
+                src="/avatar-384.webp"
+                alt="Mark的头像"
+                width="160"
+                height="160"
+              />
+              <span className="hello-avatar-frame__pin" aria-hidden="true" />
             </div>
-          </section>
-
-          <section className="hello-card" aria-labelledby="hello-profile-title">
-            <div className="hello-card__topline">
-              <span>ABOUT THE PERSON</span>
-              <span>你好 / 你好</span>
+            <div className="hello-profile-intro__copy">
+              <p className="hello-profile-intro__kicker">ABOUT ME</p>
+              <h2 id="profile-title">Mark</h2>
+              <p className="hello-profile-intro__facts">
+                INFP（也许吧），山东人，想要学习各种东西。
+              </p>
+              <p>喜欢记录生活，也想记录一些正在发生的事情。</p>
             </div>
+          </div>
 
-            <div className="hello-profile">
-              <div className="hello-avatar-frame">
-                <img
-                  src="/avatar-384.webp"
-                  alt="Mark Xu 的头像"
-                  width="96"
-                  height="96"
-                />
-                <span className="hello-avatar-frame__pin" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="hello-profile__kicker">Hi, I&apos;m</p>
-                <h2 id="hello-profile-title">Mark Xu</h2>
-                <p className="hello-profile__description">
-                  写博客，做游戏，记录一些正在发生的事情。
-                </p>
-              </div>
-            </div>
+          <div className="hello-blog-invite">
+            <p>我的个人网站</p>
+            <span>也许你会在那里发现一些共同爱好呢？</span>
+          </div>
 
-            <div className="hello-divider" />
+          <a
+            className="hello-site-preview"
+            aria-label="打开 Mark Xu 的个人网站"
+            href="https://markxu.icu/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <picture>
+              <source srcSet="/mark-blog-preview.avif" type="image/avif" />
+              <img
+                src="/mark-blog-preview.png"
+                alt="Mark Xu 个人网站的网页截图"
+                width="1440"
+                height="900"
+                loading="lazy"
+              />
+            </picture>
+            <span className="hello-site-preview__caption">
+              <span>进入我的个人网站</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </span>
+          </a>
+        </section>
 
-            <p className="hello-note">
-              我喜欢把遇见的人和事，变成一些小小的项目。
-              <br />
-              你是在哪里扫到这件 T 恤的？我有点好奇。
-            </p>
+        <section
+          className="hello-social-section"
+          aria-labelledby="social-title"
+        >
+          <div className="hello-social-heading">
+            <h2 id="social-title">常用的社交媒体</h2>
+            <p>你可以在这些地方找到我。</p>
+          </div>
 
-            <div className="hello-actions">
+          <div className="hello-social-list">
+            {SOCIAL_LINKS.map(({ Icon, ...link }) => (
               <a
-                className="hello-action hello-action--primary"
-                href={`mailto:${CONTACT_EMAIL}?subject=${EMAIL_SUBJECT}&body=${EMAIL_BODY}`}
+                className={`hello-social-link hello-social-link--${link.tone}`}
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <Mail size={18} strokeWidth={1.9} aria-hidden="true" />
-                <span>写封邮件，打个招呼</span>
+                <span className="hello-social-icon" aria-hidden="true">
+                  <Icon size={24} />
+                </span>
+                <span className="hello-social-text">
+                  <strong>{link.label}</strong>
+                  <small>{link.value}</small>
+                </span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </a>
-              <button
-                className="hello-action hello-action--secondary"
-                type="button"
-                onClick={handleCopyQq}
-              >
-                {isQqCopied ? (
-                  <Check size={18} strokeWidth={2} aria-hidden="true" />
-                ) : (
-                  <Copy size={18} strokeWidth={1.9} aria-hidden="true" />
-                )}
-                <span>
-                  {isQqCopied ? "QQ 号已复制" : `复制 QQ：${CONTACT_QQ}`}
-                </span>
-              </button>
-            </div>
+            ))}
+          </div>
+        </section>
 
-            <div
-              className="hello-links hello-social-links"
-              aria-label="Mark 的社交账号"
-            >
-              {SOCIAL_LINKS.map((link) => (
-                <a
-                  className="hello-social-link"
-                  key={link.label}
-                  href={link.href}
-                  target={
-                    link.href.startsWith("mailto:") ? undefined : "_blank"
-                  }
-                  rel={
-                    link.href.startsWith("mailto:")
-                      ? undefined
-                      : "noopener noreferrer"
-                  }
-                >
-                  <span>
-                    <span className="hello-social-label">{link.label}</span>
-                    <small className="hello-social-value">{link.value}</small>
-                  </span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </section>
-        </main>
-      </div>
+        <section
+          className="hello-comments-section"
+          aria-labelledby="comments-title"
+        >
+          <h2 id="comments-title">敬请留言吧！</h2>
+          <p className="hello-comments-subtitle">可以说说你在哪里扫到的，
+            <br />
+            如果想要的话，也可以留下你的联系方式。</p>
+          <TwikooComments />
+        </section>
+      </main>
     </div>
   );
 }
