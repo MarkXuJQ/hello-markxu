@@ -7,6 +7,7 @@ import {
   RiZhihuLine,
 } from "react-icons/ri";
 import { SiXiaohongshu } from "react-icons/si";
+import { ScanCounter } from "./ScanCounter";
 import { TwikooComments } from "./TwikooComments";
 import "./hello.css";
 
@@ -82,6 +83,7 @@ export function Hello() {
                <br />
               不介意的话，交个朋友吧！
             </p>
+            <ScanCounter />
           </div>
 
           <div className="hello-sticker" aria-hidden="true">
@@ -191,7 +193,7 @@ export function Hello() {
           <h2 id="comments-title">敬请留言吧！</h2>
           <p className="hello-comments-subtitle">可以说说你在哪里扫到的，
             <br />
-            如果想要的话，也可以留下你的联系方式。</p>
+            如果想要的话，也可以留下你的联系方式。大家互相认识嘛！</p>
           <TwikooComments />
         </section>
       </main>

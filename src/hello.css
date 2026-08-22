@@ -210,6 +210,24 @@ button {
     forwards;
 }
 
+.hello-scan-counter {
+  margin: 1.35rem 0 0;
+  color: var(--hello-accent-deep);
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  line-height: 1.7;
+  animation: hello-text-pop 600ms cubic-bezier(0.2, 0.85, 0.25, 1.1) forwards;
+}
+
+.hello-scan-counter strong {
+  display: inline-block;
+  color: var(--hello-accent);
+  font-family: var(--font-heading);
+  font-size: 1.4em;
+  letter-spacing: -0.08em;
+}
+
 .hello-sticker {
   --sticker-final-scale: 1;
   --sticker-bounce-scale: 1.08;
