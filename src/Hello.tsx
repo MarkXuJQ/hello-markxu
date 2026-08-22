@@ -9,9 +9,11 @@ import {
 import { SiXiaohongshu } from "react-icons/si";
 import { ScanCounter } from "./ScanCounter";
 import { TwikooComments } from "./TwikooComments";
+import { UmamiAnalytics } from "./UmamiAnalytics";
 import "./hello.css";
 
 const CONTACT_QQ = "2960278146";
+const UMAMI_DASHBOARD_URL = import.meta.env.VITE_UMAMI_DASHBOARD_URL;
 
 type SocialLink = {
   label: string;
@@ -63,6 +65,7 @@ export function Hello() {
   return (
     <div className="hello-page">
       <div className="hello-page__noise" aria-hidden="true" />
+      <UmamiAnalytics />
 
       <main className="hello-shell">
         <section className="hello-hero" aria-labelledby="hello-title">
@@ -80,10 +83,21 @@ export function Hello() {
             <p className="hello-hero__subtitle">你好啊，陌生人！</p>
             <p className="hello-lede">
               既然你来到这里，我们就算见过面了！
-               <br />
+              <br />
               不介意的话，交个朋友吧！
             </p>
             <ScanCounter />
+            {UMAMI_DASHBOARD_URL && (
+              <a
+                className="hello-stats-link"
+                href={UMAMI_DASHBOARD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                查看来访趋势
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            )}
           </div>
 
           <div className="hello-sticker" aria-hidden="true">
@@ -191,9 +205,11 @@ export function Hello() {
           aria-labelledby="comments-title"
         >
           <h2 id="comments-title">敬请留言吧！</h2>
-          <p className="hello-comments-subtitle">可以说说你在哪里扫到的，
+          <p className="hello-comments-subtitle">
+            可以说说你在哪里扫到的，
             <br />
-            如果想要的话，也可以留下你的联系方式。大家互相认识嘛！</p>
+            如果想要的话，也可以留下你的联系方式。大家互相认识嘛！
+          </p>
           <TwikooComments />
         </section>
       </main>

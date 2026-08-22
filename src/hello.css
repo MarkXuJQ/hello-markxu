@@ -228,6 +228,31 @@ button {
   letter-spacing: -0.08em;
 }
 
+.hello-stats-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.2rem;
+  color: var(--hello-muted);
+  font-family: var(--font-code);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.hello-stats-link:hover,
+.hello-stats-link:focus-visible {
+  border-color: var(--hello-accent);
+  color: var(--hello-accent-deep);
+  transform: translateX(0.15rem);
+}
+
 .hello-sticker {
   --sticker-final-scale: 1;
   --sticker-bounce-scale: 1.08;
@@ -906,6 +931,7 @@ button {
   }
 
   .hello-scroll-cue,
+  .hello-stats-link,
   .hello-site-preview,
   .hello-social-link,
   .hello-social-icon,
