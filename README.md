@@ -22,8 +22,9 @@ https://hello.markxu.icu/
 
 The public counter uses a Vercel Function and Upstash Redis. Each browser gets
 an anonymous visitor ID, and Redis performs the atomic operation that assigns
-one stable number to that visitor. The homepage links to the configured Umami
-dashboard for visit trends instead of rendering a second analytics panel.
+one stable number to that visitor. The page displays that visitor's ordinal
+for the current Shanghai day. Umami runs quietly as private analytics and is
+not exposed as a public dashboard link.
 
 Create an Upstash Redis database, then add these variables to the Vercel
 project environment settings for Preview and Production:
@@ -35,28 +36,24 @@ UPSTASH_REDIS_REST_TOKEN=...
 
 Every first visit to the page is counted, whether it comes from the QR code,
 a direct URL, or a shared link. Returning in the same browser keeps the same
-anonymous number. This is not a guaranteed count of unique human beings: a
-different browser or a cleared browser profile can receive another number.
+anonymous number, while the displayed daily ordinal starts over each day at
+midnight in Asia/Shanghai. This is not a guaranteed count of unique human
+beings: a different browser or a cleared browser profile can receive another
+number.
 
 ## Umami
 
 Umami is loaded only when `VITE_UMAMI_WEBSITE_ID` is configured. It provides
 analytics for traffic sources, devices, and long-term trends; its server-side
-credentials are never sent to the browser. The homepage link appears only
-when `VITE_UMAMI_DASHBOARD_URL` is configured. For Umami Cloud, keep the
-default script URL. For a self-hosted instance, set
+credentials are never sent to the browser. For Umami Cloud, keep the default
+script URL. For a self-hosted instance, set
 `VITE_UMAMI_SCRIPT_URL` to that instance's `/script.js` URL.
 
 ```text
 VITE_UMAMI_WEBSITE_ID=...
 VITE_UMAMI_SCRIPT_URL=https://cloud.umami.is/script.js
 VITE_UMAMI_DOMAINS=hello.markxu.icu
-VITE_UMAMI_DASHBOARD_URL=...
 ```
-
-Use an authenticated dashboard URL if the trend should remain private. Use an
-Umami public-share URL if people visiting from the QR code should be able to
-view the dashboard without signing in.
 
 For local testing of the function itself, use Vercel's local runtime rather
 than Vite's static dev server:

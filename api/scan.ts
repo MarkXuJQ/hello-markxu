@@ -5,6 +5,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 const TOTAL_KEY = "hello-markxu:visits";
 const VISITOR_KEY_PREFIX = "hello-markxu:visitor:";
 const VISITS_DAY_KEY_PREFIX = "hello-markxu:trend:visits:";
+const VISITS_DAY_TOTAL_KEY_PREFIX = "hello-markxu:trend:total:";
+const VISITOR_DAY_KEY_PREFIX = "hello-markxu:visitor-day:";
 const RATE_KEY_PREFIX = "hello-markxu:rate:";
 const VISITOR_TTL_SECONDS = 60 * 60 * 24 * 365;
 const RATE_WINDOW_SECONDS = 60;
@@ -31,7 +33,23 @@ end
 redis.call("SADD", KEYS[3], ARGV[1])
 redis.call("EXPIRE", KEYS[3], 7776000)
 
-return {1, ordinal, redis.call("GET", KEYS[2]), requests}
+local dailyStored = redis.call("GET", KEYS[5])
+local dailyOrdinal
+if dailyStored then
+  dailyOrdinal = tonumber(dailyStored)
+else
+  dailyOrdinal = redis.call("INCR", KEYS[6])
+  redis.call("SET", KEYS[5], dailyOrdinal, "EX", 172800)
+end
+
+return {
+  1,
+  ordinal,
+  redis.call("GET", KEYS[2]),
+  dailyOrdinal,
+  redis.call("GET", KEYS[6]),
+  requests
+}
 `;
 
 type ScanBody = {
@@ -106,6 +124,8 @@ export default async function handler(
           TOTAL_KEY,
           `${VISITS_DAY_KEY_PREFIX}${day}`,
           rateKey,
+          `${VISITOR_DAY_KEY_PREFIX}${day}:${visitorId}`,
+          `${VISITS_DAY_TOTAL_KEY_PREFIX}${day}`,
         ],
         [
           visitorId,
@@ -124,6 +144,9 @@ export default async function handler(
     return response.status(200).json({
       ordinal: Number(result[1]),
       total: Number(result[2]),
+      dailyOrdinal: Number(result[3]),
+      dailyTotal: Number(result[4]),
+      day,
     });
   } catch {
     return response.status(500).json({ error: "counter_unavailable" });

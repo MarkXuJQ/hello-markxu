@@ -2,11 +2,37 @@ import { useEffect, useRef, useState } from "react";
 
 const SESSION_KEY = "hello-markxu:visitor-number";
 const VISITOR_ID_KEY = "hello-markxu:visitor-id";
-const LOCAL_PREVIEW_RESULT: ScanResult = { ordinal: 1, total: 1 };
+
+function getShanghaiDay() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(
+    parts
+      .filter(({ type }) => type !== "literal")
+      .map(({ type, value }) => [type, value]),
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+const LOCAL_PREVIEW_RESULT: ScanResult = {
+  ordinal: 1,
+  total: 1,
+  dailyOrdinal: 1,
+  dailyTotal: 1,
+  day: getShanghaiDay(),
+};
 
 type ScanResult = {
   ordinal: number;
   total: number;
+  dailyOrdinal: number;
+  dailyTotal: number;
+  day: string;
 };
 
 function isLocalDevelopment() {
@@ -42,7 +68,10 @@ function readStoredResult(): ScanResult | null {
     const result = JSON.parse(value) as Partial<ScanResult>;
     if (
       typeof result.ordinal !== "number" ||
-      typeof result.total !== "number"
+      typeof result.total !== "number" ||
+      typeof result.dailyOrdinal !== "number" ||
+      typeof result.dailyTotal !== "number" ||
+      result.day !== getShanghaiDay()
     ) {
       return null;
     }
@@ -74,7 +103,13 @@ export function ScanCounter() {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (localDevelopment || result || !visitorId || requestStarted.current) {
+    if (
+      localDevelopment ||
+      result ||
+      !visitorId ||
+      requestStarted.current ||
+      error
+    ) {
       setLoading(false);
       return;
     }
@@ -92,7 +127,10 @@ export function ScanCounter() {
         if (
           !response.ok ||
           typeof payload.ordinal !== "number" ||
-          typeof payload.total !== "number"
+          typeof payload.total !== "number" ||
+          typeof payload.dailyOrdinal !== "number" ||
+          typeof payload.dailyTotal !== "number" ||
+          typeof payload.day !== "string"
         ) {
           throw new Error("Unable to record scan");
         }
@@ -108,21 +146,38 @@ export function ScanCounter() {
       .finally(() => {
         setLoading(false);
       });
-  }, [localDevelopment, result, visitorId]);
+  }, [localDevelopment, result, visitorId, error]);
 
   if (!loading && !result && !error) return null;
 
   return (
-    <p className="hello-scan-counter" aria-live="polite">
+    <div className="hello-scan-counter" aria-live="polite">
       {loading ? (
-        "正在记下这次相遇……"
+        <p className="hello-scan-counter__status">正在记下这次相遇……</p>
       ) : error ? (
-        "编号暂时走丢了，但这次相遇仍然算数。"
+        <p className="hello-scan-counter__status">
+          编号暂时走丢了，但这次相遇仍然算数。
+          <button
+            className="hello-scan-counter__retry"
+            type="button"
+            onClick={() => {
+              setError(false);
+              requestStarted.current = false;
+            }}
+          >
+            再试一次
+          </button>
+        </p>
       ) : (
         <>
-          你是第 <strong>{result?.ordinal}</strong> 位来到这里的人
+          <p className="hello-scan-counter__total">
+            一共有 <strong>{result?.total}</strong> 位朋友来过这里
+          </p>
+          <p className="hello-scan-counter__today">
+            你是今天第 <strong>{result?.dailyOrdinal}</strong> 位来到这里的人
+          </p>
         </>
       )}
-    </p>
+    </div>
   );
 }

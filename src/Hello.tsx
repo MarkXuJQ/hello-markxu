@@ -34,7 +34,7 @@ const SOCIAL_LINKS: SocialLink[] = [
   {
     label: "X / Twitter",
     value: "MXu269",
-    href: "https://x.com/MXu269/articles",
+    href: "https://x.com/MXu269",
     tone: "x",
     Icon: RiTwitterXFill,
   },
@@ -86,18 +86,6 @@ export function Hello() {
               <br />
               不介意的话，交个朋友吧！
             </p>
-            <ScanCounter />
-            {UMAMI_DASHBOARD_URL && (
-              <a
-                className="hello-stats-link"
-                href={UMAMI_DASHBOARD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                查看来访趋势
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            )}
           </div>
 
           <div className="hello-sticker" aria-hidden="true">
@@ -108,6 +96,20 @@ export function Hello() {
             <span className="hello-sticker__bottom">FROM A T-SHIRT</span>
             <Sparkles className="hello-sticker__sparkle" size={20} />
           </div>
+
+          <ScanCounter />
+
+          {UMAMI_DASHBOARD_URL && (
+            <a
+              className="hello-stats-link"
+              href={UMAMI_DASHBOARD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>查看来访趋势</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          )}
 
           <a className="hello-scroll-cue" href="#profile">
             <span>往下看看</span>
@@ -134,7 +136,7 @@ export function Hello() {
               <p className="hello-profile-intro__kicker">ABOUT ME</p>
               <h2 id="profile-title">Mark</h2>
               <p className="hello-profile-intro__facts">
-                INFP（也许吧），山东人，想要学习各种东西。
+                INFP（也许？），山东人，想要学习各种东西。
               </p>
               <p>喜欢记录生活，也想记录一些正在发生的事情。</p>
             </div>
