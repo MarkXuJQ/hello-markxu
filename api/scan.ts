@@ -2,52 +2,53 @@ import { createHmac } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
-const TOTAL_KEY = "hello-markxu:visits";
-const VISITOR_KEY_PREFIX = "hello-markxu:visitor:";
-const VISITS_DAY_KEY_PREFIX = "hello-markxu:trend:visits:";
-const VISITS_DAY_TOTAL_KEY_PREFIX = "hello-markxu:trend:total:";
-const VISITOR_DAY_KEY_PREFIX = "hello-markxu:visitor-day:";
-const RATE_KEY_PREFIX = "hello-markxu:rate:";
+const TOTAL_KEY = "hello-markxu:visits:total";
+const VISITORS_KEY = "hello-markxu:visits:visitors";
+const TODAY_KEY_PREFIX = "hello-markxu:visits:today:";
+const RATE_KEY_PREFIX = "hello-markxu:rate:scan:";
 const VISITOR_TTL_SECONDS = 60 * 60 * 24 * 365;
+const TODAY_VISITORS_TTL_SECONDS = 60 * 60 * 48;
 const RATE_WINDOW_SECONDS = 60;
 const RATE_LIMIT = 30;
 
 const COUNT_SCRIPT = `
+local visitorId = ARGV[1]
+local now = tonumber(ARGV[2])
+local visitorTtlMilliseconds = tonumber(ARGV[3])
+local todayTtlSeconds = tonumber(ARGV[4])
+local rateWindowSeconds = tonumber(ARGV[5])
+local rateLimit = tonumber(ARGV[6])
+
 local requests = redis.call("INCR", KEYS[4])
 if requests == 1 then
-  redis.call("EXPIRE", KEYS[4], ARGV[3])
+  redis.call("EXPIRE", KEYS[4], rateWindowSeconds)
 end
-if requests > tonumber(ARGV[4]) then
+if requests > rateLimit then
   return {-1, 0, 0, requests}
 end
 
-local stored = redis.call("GET", KEYS[1])
-local ordinal
-if stored then
-  ordinal = tonumber(stored)
+-- Keep anonymous visitor identifiers as members of one sorted set instead of
+-- creating one Redis string key per visitor. Scores are their expiry times.
+redis.call("ZREMRANGEBYSCORE", KEYS[1], "-inf", now)
+local knownUntil = redis.call("ZSCORE", KEYS[1], visitorId)
+local total
+if not knownUntil or tonumber(knownUntil) <= now then
+  redis.call("ZADD", KEYS[1], now + visitorTtlMilliseconds, visitorId)
+  total = tonumber(redis.call("INCR", KEYS[2]))
 else
-  ordinal = redis.call("INCR", KEYS[2])
-  redis.call("SET", KEYS[1], ordinal, "EX", ARGV[2])
+  total = tonumber(redis.call("GET", KEYS[2]) or "0")
 end
 
-redis.call("SADD", KEYS[3], ARGV[1])
-redis.call("EXPIRE", KEYS[3], 7776000)
-
-local dailyStored = redis.call("GET", KEYS[5])
-local dailyOrdinal
-if dailyStored then
-  dailyOrdinal = tonumber(dailyStored)
-else
-  dailyOrdinal = redis.call("INCR", KEYS[6])
-  redis.call("SET", KEYS[5], dailyOrdinal, "EX", 172800)
+-- A single short-lived set is enough to calculate today's ordinal exactly.
+local addedToday = redis.call("SADD", KEYS[3], visitorId)
+if addedToday == 1 then
+  redis.call("EXPIRE", KEYS[3], todayTtlSeconds)
 end
 
 return {
   1,
-  ordinal,
-  redis.call("GET", KEYS[2]),
-  dailyOrdinal,
-  redis.call("GET", KEYS[6]),
+  total,
+  redis.call("SCARD", KEYS[3]),
   requests
 }
 `;
@@ -146,6 +147,9 @@ export default async function handler(
   try {
     const redis = Redis.fromEnv();
     const day = getShanghaiDay();
+    // Do not place the browser-generated ID in Redis verbatim. This opaque,
+    // keyed token can only be linked back to the browser ID by this function.
+    const anonymousVisitorId = hash(visitorId, rateLimitSecret);
     const rateKey = `${RATE_KEY_PREFIX}${hash(
       getClientAddress(request),
       rateLimitSecret,
@@ -154,16 +158,16 @@ export default async function handler(
       .createScript<number[]>(COUNT_SCRIPT)
       .eval(
         [
-          `${VISITOR_KEY_PREFIX}${visitorId}`,
+          VISITORS_KEY,
           TOTAL_KEY,
-          `${VISITS_DAY_KEY_PREFIX}${day}`,
+          `${TODAY_KEY_PREFIX}${day}`,
           rateKey,
-          `${VISITOR_DAY_KEY_PREFIX}${day}:${visitorId}`,
-          `${VISITS_DAY_TOTAL_KEY_PREFIX}${day}`,
         ],
         [
-          visitorId,
-          String(VISITOR_TTL_SECONDS),
+          anonymousVisitorId,
+          String(Date.now()),
+          String(VISITOR_TTL_SECONDS * 1000),
+          String(TODAY_VISITORS_TTL_SECONDS),
           String(RATE_WINDOW_SECONDS),
           String(RATE_LIMIT),
         ],
@@ -176,10 +180,8 @@ export default async function handler(
 
     response.setHeader("Cache-Control", "no-store");
     return response.status(200).json({
-      ordinal: Number(result[1]),
-      total: Number(result[2]),
-      dailyOrdinal: Number(result[3]),
-      dailyTotal: Number(result[4]),
+      total: Number(result[1]),
+      dailyOrdinal: Number(result[2]),
       day,
     });
   } catch {

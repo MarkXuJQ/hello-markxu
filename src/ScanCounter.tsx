@@ -20,18 +20,14 @@ function getShanghaiDay() {
 }
 
 const LOCAL_PREVIEW_RESULT: ScanResult = {
-  ordinal: 1,
   total: 1,
   dailyOrdinal: 1,
-  dailyTotal: 1,
   day: getShanghaiDay(),
 };
 
 type ScanResult = {
-  ordinal: number;
   total: number;
   dailyOrdinal: number;
-  dailyTotal: number;
   day: string;
 };
 
@@ -53,10 +49,8 @@ function isScanResult(value: unknown): value is ScanResult {
 
   const result = value as Partial<ScanResult>;
   return (
-    typeof result.ordinal === "number" &&
     typeof result.total === "number" &&
     typeof result.dailyOrdinal === "number" &&
-    typeof result.dailyTotal === "number" &&
     typeof result.day === "string"
   );
 }
@@ -93,10 +87,8 @@ function readStoredResult(): ScanResult | null {
 
     const result = JSON.parse(value) as Partial<ScanResult>;
     if (
-      typeof result.ordinal !== "number" ||
       typeof result.total !== "number" ||
       typeof result.dailyOrdinal !== "number" ||
-      typeof result.dailyTotal !== "number" ||
       result.day !== getShanghaiDay()
     ) {
       return null;

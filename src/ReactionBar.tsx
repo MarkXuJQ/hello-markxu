@@ -58,6 +58,12 @@ function getErrorMessage(status: number, payload: unknown) {
   if (code === "rating_not_configured") {
     return "评分服务还在准备中，请过一会儿再来。";
   }
+  if (code === "ratings_unavailable") {
+    return "暂时无法读取评分，请稍后再试。";
+  }
+  if (code === "rating_failed") {
+    return "评分没能保存成功，请稍后再试。";
+  }
   if (status === 204) {
     return "评分服务没有返回结果，请刷新页面后再试。";
   }
@@ -97,7 +103,7 @@ function renderStars(rating: number, size: "lg" | "sm" = "lg") {
 
 export function RatingBar() {
   const localDevelopment = isLocalDevelopment();
-  const consentDialogRef = useRef<HTMLDialogElement>(null);
+  const consentConfirmRef = useRef<HTMLButtonElement>(null);
   const [data, setData] = useState<RatingsData>(EMPTY_RATINGS);
   const [serviceState, setServiceState] = useState<ServiceState>(
     localDevelopment ? "ready" : "loading",
@@ -142,15 +148,22 @@ export function RatingBar() {
   }, [fetchRatings, localDevelopment]);
 
   useEffect(() => {
-    const dialog = consentDialogRef.current;
-    if (!dialog) return;
+    if (pendingRating === null) return;
 
-    if (pendingRating !== null && !dialog.open) {
-      dialog.showModal();
-    } else if (pendingRating === null && dialog.open) {
-      dialog.close();
-    }
-  }, [pendingRating]);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !voting) setPendingRating(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    const focusTimer = window.setTimeout(
+      () => consentConfirmRef.current?.focus(),
+      0,
+    );
+
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      window.clearTimeout(focusTimer);
+    };
+  }, [pendingRating, voting]);
 
   const closeConsentDialog = () => {
     if (voting) return;
@@ -401,55 +414,63 @@ export function RatingBar() {
         </p>
       )}
 
-      <dialog
-        ref={consentDialogRef}
-        className="hello-rating__consent-dialog"
-        aria-labelledby="rating-consent-title"
-        onCancel={(event) => {
-          event.preventDefault();
-          closeConsentDialog();
-        }}
-        onClose={() => setPendingRating(null)}
-      >
-        <div className="hello-rating__consent-content">
-          <p className="hello-rating__consent-kicker">提交前说一声</p>
-          <h3 id="rating-consent-title">
-            {data.voted
-              ? `要改为 ${pendingRating ?? "这"} 星吗？`
-              : `要留下 ${pendingRating ?? "这"} 星感受吗？`}
-          </h3>
-          {data.voted ? (
-            <p>
-              这会替换你之前的评分，不会重复增加评分人数。匿名 Cookie
-              不会新增，也不会因此保存更多个人信息。
-            </p>
-          ) : (
-            <p>
-              为防止同一浏览器重复评分，确认后会保存一枚随机匿名 Cookie。
-              它不包含姓名、账号、浏览记录等个人资料，网页脚本也无法读取它。
-            </p>
-          )}
-          <p>
-            这枚 Cookie 约占 100～200 字节（不到 0.001 MB），不会下载文件，也不会持续占用相应的运行内存。你的星级会和这枚随机编号一起在服务端保存最多一年；为防刷，来源 IP 的带密钥哈希摘要只保留 60 秒。
-          </p>
-          <div className="hello-rating__consent-actions">
-            <button
-              className="hello-rating__consent-cancel"
-              type="button"
-              onClick={closeConsentDialog}
-            >
-              先不评分
-            </button>
-            <button
-              className="hello-rating__consent-confirm"
-              type="button"
-              onClick={() => void submitVote()}
-            >
-              同意并提交
-            </button>
-          </div>
+      {pendingRating !== null && (
+        <div
+          className="hello-rating__consent-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeConsentDialog();
+          }}
+        >
+          <section
+            className="hello-rating__consent-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rating-consent-title"
+          >
+            <div className="hello-rating__consent-content">
+              <p className="hello-rating__consent-kicker">提交前说一声</p>
+              <h3 id="rating-consent-title">
+                {data.voted
+                  ? `要改为 ${pendingRating} 星吗？`
+                  : `要留下 ${pendingRating} 星感受吗？`}
+              </h3>
+              {data.voted ? (
+                <p>
+                  这会替换你之前的评分，不会重复增加评分人数。匿名 Cookie
+                  不会新增，也不会因此保存更多个人信息。
+                </p>
+              ) : (
+                <p>
+                  为防止同一浏览器重复评分，确认后会保存一枚随机匿名 Cookie。
+                  它不包含姓名、账号、浏览记录等个人资料，网页脚本也无法读取它。
+                </p>
+              )}
+              <p>
+                这枚 Cookie 约占 100～200 字节（不到 0.001 MB），不会下载文件，也不会持续占用相应的运行内存。你的星级会和这枚随机编号一起在服务端保存最多一年；为防刷，来源 IP 的带密钥哈希摘要只保留 60 秒。
+              </p>
+              <div className="hello-rating__consent-actions">
+                <button
+                  className="hello-rating__consent-cancel"
+                  type="button"
+                  onClick={closeConsentDialog}
+                  disabled={voting}
+                >
+                  先不评分
+                </button>
+                <button
+                  ref={consentConfirmRef}
+                  className="hello-rating__consent-confirm"
+                  type="button"
+                  onClick={() => void submitVote()}
+                  disabled={voting}
+                >
+                  同意并提交
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
-      </dialog>
+      )}
     </section>
   );
 }

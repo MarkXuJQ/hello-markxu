@@ -3,36 +3,103 @@ import { Redis } from "@upstash/redis";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 const RATINGS_KEY = "hello-markxu:ratings";
-const RATING_KEY_PREFIX = "hello-markxu:rating:";
+const RATING_VOTES_KEY = "hello-markxu:ratings:votes";
+const RATING_EXPIRIES_KEY = "hello-markxu:ratings:expires";
 const RATE_KEY_PREFIX = "hello-markxu:rate:rating:";
 const RATING_COOKIE_NAME = "hello-markxu-rating";
 const RATING_TTL_SECONDS = 60 * 60 * 24 * 365;
+const RATING_TTL_MILLISECONDS = RATING_TTL_SECONDS * 1000;
 const RATE_WINDOW_SECONDS = 60;
 const RATE_LIMIT = 10;
+const EXPIRED_RATING_CLEANUP_LIMIT = 128;
 const VALID_RATINGS = new Set(["1", "2", "3", "4", "5"]);
 
 const VOTE_SCRIPT = `
-local visitorRatingKey = KEYS[1]
-local ratingsKey = KEYS[2]
-local rating = ARGV[1]
-local ttl = tonumber(ARGV[2])
+local ratingsKey = KEYS[1]
+local votesKey = KEYS[2]
+local expiriesKey = KEYS[3]
+local visitorId = ARGV[1]
+local rating = ARGV[2]
+local now = tonumber(ARGV[3])
+local expiresAt = tonumber(ARGV[4])
+local cleanupLimit = tonumber(ARGV[5])
 
-local previous = redis.call("GET", visitorRatingKey)
+local function decrementRating(value)
+  local count = redis.call("HINCRBY", ratingsKey, value, -1)
+  if count <= 0 then
+    redis.call("HDEL", ratingsKey, value)
+  end
+end
+
+-- Individual votes live as fields in one hash. The sorted set gives those
+-- fields a per-vote expiry without creating one top-level Redis string per
+-- anonymous browser.
+local expiredIds = redis.call(
+  "ZRANGEBYSCORE", expiriesKey, "-inf", now, "LIMIT", 0, cleanupLimit
+)
+for _, expiredId in ipairs(expiredIds) do
+  local expiredRating = redis.call("HGET", votesKey, expiredId)
+  if expiredRating then
+    decrementRating(expiredRating)
+    redis.call("HDEL", votesKey, expiredId)
+  end
+  redis.call("ZREM", expiriesKey, expiredId)
+end
+
+local previous = redis.call("HGET", votesKey, visitorId)
 if not previous then
-  redis.call("SET", visitorRatingKey, rating, "EX", ttl)
+  redis.call("HSET", votesKey, visitorId, rating)
+  redis.call("ZADD", expiriesKey, expiresAt, visitorId)
   redis.call("HINCRBY", ratingsKey, rating, 1)
   return {1, rating}
 end
 
 if previous == rating then
+  redis.call("ZADD", expiriesKey, expiresAt, visitorId)
   return {2, rating}
 end
 
-redis.call("HINCRBY", ratingsKey, previous, -1)
-redis.call("SET", visitorRatingKey, rating, "EX", ttl)
+decrementRating(previous)
+redis.call("HSET", votesKey, visitorId, rating)
+redis.call("ZADD", expiriesKey, expiresAt, visitorId)
 redis.call("HINCRBY", ratingsKey, rating, 1)
 
 return {2, rating}
+`;
+
+const READ_RATINGS_SCRIPT = `
+local ratingsKey = KEYS[1]
+local votesKey = KEYS[2]
+local expiriesKey = KEYS[3]
+local visitorId = ARGV[1]
+local now = tonumber(ARGV[2])
+local cleanupLimit = tonumber(ARGV[3])
+
+local function decrementRating(value)
+  local count = redis.call("HINCRBY", ratingsKey, value, -1)
+  if count <= 0 then
+    redis.call("HDEL", ratingsKey, value)
+  end
+end
+
+local expiredIds = redis.call(
+  "ZRANGEBYSCORE", expiriesKey, "-inf", now, "LIMIT", 0, cleanupLimit
+)
+for _, expiredId in ipairs(expiredIds) do
+  local expiredRating = redis.call("HGET", votesKey, expiredId)
+  if expiredRating then
+    decrementRating(expiredRating)
+    redis.call("HDEL", votesKey, expiredId)
+  end
+  redis.call("ZREM", expiriesKey, expiredId)
+end
+
+local voted = false
+if visitorId ~= "" then
+  voted = redis.call("HGET", votesKey, visitorId) or false
+end
+
+return {redis.call("HGETALL", ratingsKey), voted}
 `;
 
 type RatingBody = {
@@ -160,8 +227,30 @@ function writeSignedAnonymousId(
   );
 }
 
-async function getRatings(redis: Redis) {
-  return parseHgetall(await redis.hgetall(RATINGS_KEY));
+function isValidRating(value: unknown): value is string {
+  return typeof value === "string" && VALID_RATINGS.has(value);
+}
+
+async function getRatingsAndVote(redis: Redis, visitorId: string | null) {
+  const result = await redis
+    .createScript<unknown>(READ_RATINGS_SCRIPT)
+    .eval(
+      [RATINGS_KEY, RATING_VOTES_KEY, RATING_EXPIRIES_KEY],
+      [
+        visitorId ?? "",
+        String(Date.now()),
+        String(EXPIRED_RATING_CLEANUP_LIMIT),
+      ],
+    );
+
+  if (!Array.isArray(result)) {
+    throw new Error("Unexpected ratings result");
+  }
+
+  return {
+    ratings: parseHgetall(result[0]),
+    voted: isValidRating(result[1]) ? result[1] : null,
+  };
 }
 
 export default async function handler(
@@ -180,16 +269,14 @@ export default async function handler(
     try {
       const redis = Redis.fromEnv();
       const visitorId = readSignedAnonymousId(request, cookieSecret);
-      const [ratings, voted] = await Promise.all([
-        getRatings(redis),
-        visitorId ? redis.get<string>(`${RATING_KEY_PREFIX}${visitorId}`) : null,
-      ]);
+      const { ratings, voted } = await getRatingsAndVote(redis, visitorId);
 
       return response.status(200).json({
         ratings,
-        voted: voted ?? null,
+        voted,
       });
-    } catch {
+    } catch (error) {
+      console.error("Unable to read hello-markxu ratings", error);
       return response.status(500).json({ error: "ratings_unavailable" });
     }
   }
@@ -227,24 +314,34 @@ export default async function handler(
       return response.status(409).json({ error: "rating_identity_missing" });
     }
     const visitorId = existingVisitorId ?? createAnonymousId();
-    const result = (await redis
-      .createScript<[number, string]>(VOTE_SCRIPT)
+    const result = await redis
+      .createScript<unknown>(VOTE_SCRIPT)
       .eval(
-        [`${RATING_KEY_PREFIX}${visitorId}`, RATINGS_KEY],
-        [rating, String(RATING_TTL_SECONDS)],
-      )) as [number, string];
+        [RATINGS_KEY, RATING_VOTES_KEY, RATING_EXPIRIES_KEY],
+        [
+          visitorId,
+          rating,
+          String(Date.now()),
+          String(Date.now() + RATING_TTL_MILLISECONDS),
+          String(EXPIRED_RATING_CLEANUP_LIMIT),
+        ],
+      );
 
-    if (!existingVisitorId) {
-      writeSignedAnonymousId(request, response, visitorId, cookieSecret);
+    if (!Array.isArray(result) || typeof result[0] !== "number") {
+      throw new Error("Unexpected vote result");
     }
 
-    const ratings = await getRatings(redis);
+    // Renew the anonymous browser identity whenever it successfully votes.
+    writeSignedAnonymousId(request, response, visitorId, cookieSecret);
+
+    const { ratings, voted } = await getRatingsAndVote(redis, visitorId);
     return response.status(result[0] === 1 ? 201 : 200).json({
       ratings,
-      voted: result[1],
+      voted,
       updated: result[0] === 2,
     });
-  } catch {
+  } catch (error) {
+    console.error("Unable to save hello-markxu rating", error);
     return response.status(500).json({ error: "rating_failed" });
   }
 }

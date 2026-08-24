@@ -21,10 +21,11 @@ https://hello.markxu.icu/
 ## QR scan counter
 
 The public counter uses a Vercel Function and Upstash Redis. Each browser gets
-an anonymous visitor ID, and Redis performs the atomic operation that assigns
-one stable number to that visitor. The page displays that visitor's ordinal
-for the current Shanghai day. Umami runs quietly as private analytics and is
-not exposed as a public dashboard link.
+an anonymous visitor ID, and Redis atomically records the cumulative number of
+anonymous browsers plus that browser's ordinal for the current Shanghai day.
+The raw browser ID is never stored in Redis: the function first turns it into
+an opaque keyed token. Umami runs quietly as private analytics and is not
+exposed as a public dashboard link.
 
 Create an Upstash Redis database, then add these two required variables to the
 Vercel **Production** environment:
@@ -85,8 +86,33 @@ multiple votes as different ratings. No cookie is created when the page merely
 loads, and the client-side JavaScript cannot read or modify it. The visitor can
 modify their rating later; the aggregate count stays the same while the old
 star bucket is moved to the new one. The rating and its random identifier are
-retained for up to one year; a hashed IP-based rate-limit key is retained for
+retained for up to one year; expired records are removed in small batches as
+the rating endpoint is used. A hashed IP-based rate-limit key is retained for
 60 seconds to reduce abuse.
+
+## Redis data layout
+
+The database intentionally has only a small, fixed set of long-lived keys:
+
+| Key | Redis type | Retention | Purpose |
+| --- | --- | --- | --- |
+| `hello-markxu:visits:total` | String | persistent | Public cumulative count |
+| `hello-markxu:visits:visitors` | Sorted set | each member one year | Anonymous, keyed visit tokens |
+| `hello-markxu:visits:today:YYYY-MM-DD` | Set | 48 hours | Today's exact ordinal |
+| `hello-markxu:ratings` | Hash | while ratings exist | Five star-bucket totals |
+| `hello-markxu:ratings:votes` | Hash | each field up to one year | One anonymous vote record per browser |
+| `hello-markxu:ratings:expires` | Sorted set | each member up to one year | Per-vote expiry index |
+
+You may also briefly see `hello-markxu:rate:scan:*` and
+`hello-markxu:rate:rating:*`. These are the only per-request **String** keys:
+they are short-lived abuse-protection counters and expire automatically after
+60 seconds. They should not be manually kept or reset during ordinary use.
+
+The older implementation created one String key for every visitor, every daily
+visit, and every rating. After deploying this compact layout, clear the old
+test data once in Upstash Data Browser by deleting `hello-markxu:*`. It is a
+clean release reset: the next real visitor then creates only the keys listed
+above.
 
 Set a long, random secret in the Vercel **Production** environment. Never
 expose this value as a `VITE_` variable.
