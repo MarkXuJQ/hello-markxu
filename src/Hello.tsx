@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUpRight, Copy, Sparkles } from "lucide-react";
 import type { IconType } from "react-icons";
 import {
   RiBilibiliLine,
@@ -61,7 +62,37 @@ const SOCIAL_LINKS: SocialLink[] = [
   },
 ];
 
+async function copyText(value: string) {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to the selection-based fallback used by older browsers.
+    }
+  }
+
+  const input = document.createElement("textarea");
+  input.value = value;
+  input.setAttribute("readonly", "true");
+  input.style.position = "fixed";
+  input.style.opacity = "0";
+  document.body.appendChild(input);
+  input.select();
+  const copied = document.execCommand("copy");
+  input.remove();
+  return copied;
+}
+
 export function Hello() {
+  const [qqCopied, setQqCopied] = useState(false);
+
+  const copyQq = () => {
+    void copyText(CONTACT_QQ).then((copied) => {
+      if (copied) setQqCopied(true);
+    });
+  };
+
   return (
     <div className="hello-page">
       <div className="hello-page__noise" aria-hidden="true" />
@@ -180,18 +211,30 @@ export function Hello() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={link.tone === "qq" ? copyQq : undefined}
               >
                 <span className="hello-social-icon" aria-hidden="true">
                   <Icon size={24} />
                 </span>
                 <span className="hello-social-text">
                   <strong>{link.label}</strong>
-                  <small>{link.value}</small>
+                  <small>
+                    {link.tone === "qq" && qqCopied
+                      ? "已复制，请在 QQ 中搜索添加"
+                      : link.value}
+                  </small>
                 </span>
                 <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             ))}
           </div>
+
+          <button className="hello-qq-copy" type="button" onClick={copyQq}>
+            <Copy size={15} aria-hidden="true" />
+            {qqCopied
+              ? "QQ 号已复制，请在 QQ 中搜索添加"
+              : "无法直接跳转？复制 QQ 号"}
+          </button>
         </section>
 
         <RatingBar />

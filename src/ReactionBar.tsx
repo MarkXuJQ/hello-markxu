@@ -276,7 +276,9 @@ export function RatingBar() {
   const votedRating = data.voted ? Number(data.voted) : 0;
   const maxCount = Math.max(...Object.values(data.ratings), 1);
   const activeRating = votedRating && !isEditing ? votedRating : hoverRating;
-  const activeLabel = activeRating ? RATING_LABELS[activeRating] : "请选择";
+  const activeLabel = activeRating
+    ? `${activeRating} 星 · ${RATING_LABELS[activeRating]}`
+    : "请选择星星";
   const canVote =
     serviceState === "ready" && !voting && (!votedRating || isEditing);
 
@@ -429,6 +431,18 @@ export function RatingBar() {
           >
             <div className="hello-rating__consent-content">
               <p className="hello-rating__consent-kicker">提交前说一声</p>
+              <div
+                className="hello-rating__consent-selection"
+                aria-label={`已选择 ${pendingRating} 星，${RATING_LABELS[pendingRating]}`}
+              >
+                <span className="hello-rating__consent-stars">
+                  {renderStars(pendingRating)}
+                </span>
+                <span className="hello-rating__consent-selection-copy">
+                  <strong>你选择了 {pendingRating} 颗星</strong>
+                  <span>{RATING_LABELS[pendingRating]}</span>
+                </span>
+              </div>
               <h3 id="rating-consent-title">
                 {data.voted
                   ? `要改为 ${pendingRating} 星吗？`

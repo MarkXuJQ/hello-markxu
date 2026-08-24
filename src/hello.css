@@ -722,12 +722,13 @@ button {
 
 .hello-rating__selection {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.8rem;
 }
 
 .hello-rating__label {
   min-width: 5.2em;
+  padding-top: 0.65rem;
   color: var(--hello-muted);
   font-size: 0.82rem;
   line-height: 1.4;
@@ -1001,6 +1002,42 @@ button {
 
 .hello-rating__consent-content {
   padding: clamp(1.45rem, 5vw, 2.25rem);
+}
+
+.hello-rating__consent-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0 0 1.2rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--hello-accent) 28%, transparent);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--hello-accent) 7%, transparent);
+}
+
+.hello-rating__consent-stars {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.12rem;
+}
+
+.hello-rating__consent-selection-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.12rem;
+  line-height: 1.4;
+}
+
+.hello-rating__consent-selection-copy strong {
+  color: var(--hello-ink);
+  font-size: 0.88rem;
+}
+
+.hello-rating__consent-selection-copy span {
+  color: var(--hello-accent-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .hello-rating__consent-kicker {

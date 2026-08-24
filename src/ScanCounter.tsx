@@ -111,6 +111,8 @@ function storeResult(result: ScanResult) {
 export function ScanCounter() {
   const localDevelopment = isLocalDevelopment();
   const requestStarted = useRef(false);
+  const automaticRetry = useRef(false);
+  const retryTimer = useRef<number | null>(null);
   const [visitorId] = useState<string | null>(() =>
     localDevelopment ? null : readOrCreateVisitorId(),
   );
@@ -120,6 +122,15 @@ export function ScanCounter() {
   const [loading, setLoading] = useState(!localDevelopment && !result);
   const [error, setError] = useState(false);
   const [ignored, setIgnored] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimer.current !== null) {
+        window.clearTimeout(retryTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (
@@ -128,7 +139,8 @@ export function ScanCounter() {
       !visitorId ||
       requestStarted.current ||
       error ||
-      ignored
+      ignored ||
+      retrying
     ) {
       setLoading(false);
       return;
@@ -156,20 +168,33 @@ export function ScanCounter() {
         setResult(payload);
       })
       .catch(() => {
+        if (!automaticRetry.current) {
+          automaticRetry.current = true;
+          requestStarted.current = false;
+          setRetrying(true);
+          retryTimer.current = window.setTimeout(() => {
+            retryTimer.current = null;
+            setRetrying(false);
+          }, 1200);
+          return;
+        }
+
         requestStarted.current = false;
         setError(true);
       })
       .finally(() => {
         setLoading(false);
       });
-  }, [localDevelopment, result, visitorId, error, ignored]);
+  }, [localDevelopment, result, visitorId, error, ignored, retrying]);
 
-  if (ignored || (!loading && !result && !error)) return null;
+  if (ignored || (!loading && !retrying && !result && !error)) return null;
 
   return (
     <div className="hello-scan-counter" aria-live="polite">
       {loading ? (
         <p className="hello-scan-counter__status">正在记下这次相遇……</p>
+      ) : retrying ? (
+        <p className="hello-scan-counter__status">正在重新连接……</p>
       ) : error ? (
         <p className="hello-scan-counter__status">
           编号暂时走丢了，但这次相遇仍然算数。
