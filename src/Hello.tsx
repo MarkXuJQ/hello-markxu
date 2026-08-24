@@ -7,13 +7,13 @@ import {
   RiZhihuLine,
 } from "react-icons/ri";
 import { SiXiaohongshu } from "react-icons/si";
+import { RatingBar } from "./ReactionBar";
 import { ScanCounter } from "./ScanCounter";
 import { TwikooComments } from "./TwikooComments";
 import { UmamiAnalytics } from "./UmamiAnalytics";
 import "./hello.css";
 
 const CONTACT_QQ = "2960278146";
-const UMAMI_DASHBOARD_URL = import.meta.env.VITE_UMAMI_DASHBOARD_URL;
 
 type SocialLink = {
   label: string;
@@ -71,20 +71,24 @@ export function Hello() {
         <section className="hello-hero" aria-labelledby="hello-title">
           <div className="hello-greeting">
             <h1 id="hello-title" className="hello-title">
-              <em>哇！</em>
+              <em>唉？</em>
               <br />
               <span>
-                被你<em>扫到了</em>！
+                居然被你
+                <br/>
+                <em>发现了</em>！
               </span>
             </h1>
           </div>
 
           <div className="hello-hero__copy">
-            <p className="hello-hero__subtitle">你好啊，陌生人！</p>
+            <p className="hello-hero__subtitle">那么，你好啊，陌生人。</p>
             <p className="hello-lede">
-              既然你来到这里，我们就算见过面了！
+              既然你来到这里，我们就算见过面了，
               <br />
-              不介意的话，交个朋友吧！
+              不介意的话，交个朋友吧！🥳
+              <br />
+              也可以过来和我打个招呼哦。
             </p>
           </div>
 
@@ -98,18 +102,6 @@ export function Hello() {
           </div>
 
           <ScanCounter />
-
-          {UMAMI_DASHBOARD_URL && (
-            <a
-              className="hello-stats-link"
-              href={UMAMI_DASHBOARD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>查看来访趋势</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
-          )}
 
           <a className="hello-scroll-cue" href="#profile">
             <span>往下看看</span>
@@ -136,7 +128,7 @@ export function Hello() {
               <p className="hello-profile-intro__kicker">ABOUT ME</p>
               <h2 id="profile-title">Mark</h2>
               <p className="hello-profile-intro__facts">
-                INFP（也许？），山东人，想要学习各种东西。
+                INFP（也许？），想要学习各种东西。还能说什么啊？
               </p>
               <p>喜欢记录生活，也想记录一些正在发生的事情。</p>
             </div>
@@ -201,6 +193,8 @@ export function Hello() {
             ))}
           </div>
         </section>
+
+        <RatingBar />
 
         <section
           className="hello-comments-section"
