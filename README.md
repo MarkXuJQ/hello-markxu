@@ -41,6 +41,15 @@ midnight in Asia/Shanghai. This is not a guaranteed count of unique human
 beings: a different browser or a cleared browser profile can receive another
 number.
 
+The page has both `noindex, nofollow` metadata and a `robots.txt` rule that
+asks compliant crawlers not to fetch it. Before Redis writes, the scan endpoint
+also ignores common crawler and social-preview user agents plus browser
+prefetch requests. The remaining rate-limit key is a keyed hash of the
+Vercel-provided client address; it uses `RATING_COOKIE_SECRET` and is retained
+for 60 seconds. This filters ordinary automation without putting a CAPTCHA in
+front of genuine QR-code visitors, but cannot prove that every request came
+from a unique human being.
+
 ## Umami
 
 Umami is loaded only when `VITE_UMAMI_WEBSITE_ID` is configured. It provides

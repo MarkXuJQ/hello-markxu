@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
@@ -56,6 +56,9 @@ type ScanBody = {
   visitorId?: unknown;
 };
 
+const AUTOMATED_USER_AGENT =
+  /\b(?:adsbot-google|amazonbot|applebot|baiduspider|bingbot|bytespider|chatgpt-user|claudebot|cohere-ai|discordbot|dotbot|duckduckbot|facebookexternalhit|facebot|feedfetcher|gptbot|googlebot|googleother|linkedinbot|mj12bot|petalbot|perplexitybot|pinterestbot|semrushbot|slackbot|slurp|sogou|telegrambot|twitterbot|whatsapp|yandexbot|crawler|spider|archive\.org_bot)\b/i;
+
 function getShanghaiDay(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
@@ -72,16 +75,33 @@ function getShanghaiDay(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function getClientAddress(request: VercelRequest) {
-  const forwarded = request.headers["x-forwarded-for"];
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const realIp = request.headers["x-real-ip"];
-  const realIpValue = Array.isArray(realIp) ? realIp[0] : realIp;
-  return value?.split(",")[0]?.trim() || realIpValue || "unknown";
+function getHeader(request: VercelRequest, name: string) {
+  const value = request.headers[name];
+  return Array.isArray(value) ? value.join(",") : value || "";
 }
 
-function hash(value: string) {
-  return createHash("sha256").update(value).digest("hex").slice(0, 32);
+function getClientAddress(request: VercelRequest) {
+  const vercelForwardedFor = getHeader(request, "x-vercel-forwarded-for");
+  if (vercelForwardedFor) return vercelForwardedFor.split(",")[0].trim();
+
+  const realIp = getHeader(request, "x-real-ip");
+  if (realIp) return realIp;
+
+  // A proxy appends its own address to this list, so prefer the final value
+  // instead of trusting a caller-controlled value prepended to the header.
+  const forwarded = getHeader(request, "x-forwarded-for");
+  const addresses = forwarded.split(",");
+  return addresses[addresses.length - 1]?.trim() || "unknown";
+}
+
+function isAutomatedRequest(request: VercelRequest) {
+  const userAgent = getHeader(request, "user-agent");
+  const purpose = `${getHeader(request, "purpose")} ${getHeader(request, "sec-purpose")} ${getHeader(request, "x-moz")}`;
+  return AUTOMATED_USER_AGENT.test(userAgent) || /prefetch|prerender/i.test(purpose);
+}
+
+function hash(value: string, secret: string) {
+  return createHmac("sha256", secret).update(value).digest("hex").slice(0, 32);
 }
 
 function getBody(request: VercelRequest): ScanBody {
@@ -105,6 +125,12 @@ export default async function handler(
     return response.status(405).json({ error: "method_not_allowed" });
   }
 
+  if (isAutomatedRequest(request)) {
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("X-Robots-Tag", "noindex, nofollow");
+    return response.status(200).json({ ignored: true });
+  }
+
   const body = getBody(request);
   const visitorId = typeof body.visitorId === "string" ? body.visitorId : "";
 
@@ -112,10 +138,18 @@ export default async function handler(
     return response.status(400).json({ error: "invalid_visitor_id" });
   }
 
+  const rateLimitSecret = process.env.RATING_COOKIE_SECRET;
+  if (!rateLimitSecret) {
+    return response.status(503).json({ error: "counter_not_configured" });
+  }
+
   try {
     const redis = Redis.fromEnv();
     const day = getShanghaiDay();
-    const rateKey = `${RATE_KEY_PREFIX}${hash(getClientAddress(request))}`;
+    const rateKey = `${RATE_KEY_PREFIX}${hash(
+      getClientAddress(request),
+      rateLimitSecret,
+    )}`;
     const result = await redis
       .createScript<number[]>(COUNT_SCRIPT)
       .eval(

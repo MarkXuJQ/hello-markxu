@@ -35,6 +35,32 @@ type ScanResult = {
   day: string;
 };
 
+type IgnoredScanResult = {
+  ignored: true;
+};
+
+function isIgnoredScanResult(value: unknown): value is IgnoredScanResult {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "ignored" in value &&
+    value.ignored === true
+  );
+}
+
+function isScanResult(value: unknown): value is ScanResult {
+  if (!value || typeof value !== "object") return false;
+
+  const result = value as Partial<ScanResult>;
+  return (
+    typeof result.ordinal === "number" &&
+    typeof result.total === "number" &&
+    typeof result.dailyOrdinal === "number" &&
+    typeof result.dailyTotal === "number" &&
+    typeof result.day === "string"
+  );
+}
+
 function isLocalDevelopment() {
   if (typeof window === "undefined") return false;
 
@@ -101,6 +127,7 @@ export function ScanCounter() {
   );
   const [loading, setLoading] = useState(!localDevelopment && !result);
   const [error, setError] = useState(false);
+  const [ignored, setIgnored] = useState(false);
 
   useEffect(() => {
     if (
@@ -108,7 +135,8 @@ export function ScanCounter() {
       result ||
       !visitorId ||
       requestStarted.current ||
-      error
+      error ||
+      ignored
     ) {
       setLoading(false);
       return;
@@ -123,21 +151,17 @@ export function ScanCounter() {
       body: JSON.stringify({ visitorId }),
     })
       .then(async (response) => {
-        const payload = (await response.json()) as Partial<ScanResult>;
-        if (
-          !response.ok ||
-          typeof payload.ordinal !== "number" ||
-          typeof payload.total !== "number" ||
-          typeof payload.dailyOrdinal !== "number" ||
-          typeof payload.dailyTotal !== "number" ||
-          typeof payload.day !== "string"
-        ) {
+        const payload: unknown = await response.json();
+        if (response.ok && isIgnoredScanResult(payload)) {
+          setIgnored(true);
+          return;
+        }
+        if (!response.ok || !isScanResult(payload)) {
           throw new Error("Unable to record scan");
         }
 
-        const nextResult = payload as ScanResult;
-        storeResult(nextResult);
-        setResult(nextResult);
+        storeResult(payload);
+        setResult(payload);
       })
       .catch(() => {
         requestStarted.current = false;
@@ -146,9 +170,9 @@ export function ScanCounter() {
       .finally(() => {
         setLoading(false);
       });
-  }, [localDevelopment, result, visitorId, error]);
+  }, [localDevelopment, result, visitorId, error, ignored]);
 
-  if (!loading && !result && !error) return null;
+  if (ignored || (!loading && !result && !error)) return null;
 
   return (
     <div className="hello-scan-counter" aria-live="polite">

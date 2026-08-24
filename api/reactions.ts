@@ -10,6 +10,8 @@ const RATING_TTL_SECONDS = 60 * 60 * 24 * 365;
 const RATE_WINDOW_SECONDS = 60;
 const RATE_LIMIT = 10;
 const VALID_RATINGS = new Set(["1", "2", "3", "4", "5"]);
+const AUTOMATED_USER_AGENT =
+  /\b(?:adsbot-google|amazonbot|applebot|baiduspider|bingbot|bytespider|chatgpt-user|claudebot|cohere-ai|discordbot|dotbot|duckduckbot|facebookexternalhit|facebot|feedfetcher|gptbot|googlebot|googleother|linkedinbot|mj12bot|petalbot|perplexitybot|pinterestbot|semrushbot|slackbot|slurp|sogou|telegrambot|twitterbot|whatsapp|yandexbot|crawler|spider|archive\.org_bot)\b/i;
 
 const VOTE_SCRIPT = `
 local visitorRatingKey = KEYS[1]
@@ -41,12 +43,27 @@ type RatingBody = {
   update?: unknown;
 };
 
+function getHeader(request: VercelRequest, name: string) {
+  const value = request.headers[name];
+  return Array.isArray(value) ? value.join(",") : value || "";
+}
+
 function getClientAddress(request: VercelRequest) {
-  const forwarded = request.headers["x-forwarded-for"];
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  const realIp = request.headers["x-real-ip"];
-  const realIpValue = Array.isArray(realIp) ? realIp[0] : realIp;
-  return value?.split(",")[0]?.trim() || realIpValue || "unknown";
+  const vercelForwardedFor = getHeader(request, "x-vercel-forwarded-for");
+  if (vercelForwardedFor) return vercelForwardedFor.split(",")[0].trim();
+
+  const realIp = getHeader(request, "x-real-ip");
+  if (realIp) return realIp;
+
+  const forwarded = getHeader(request, "x-forwarded-for");
+  const addresses = forwarded.split(",");
+  return addresses[addresses.length - 1]?.trim() || "unknown";
+}
+
+function isAutomatedRequest(request: VercelRequest) {
+  const userAgent = getHeader(request, "user-agent");
+  const purpose = `${getHeader(request, "purpose")} ${getHeader(request, "sec-purpose")} ${getHeader(request, "x-moz")}`;
+  return AUTOMATED_USER_AGENT.test(userAgent) || /prefetch|prerender/i.test(purpose);
 }
 
 function hash(value: string, secret: string) {
@@ -188,6 +205,11 @@ export default async function handler(
   if (request.method !== "POST") {
     response.setHeader("Allow", "GET, POST");
     return response.status(405).json({ error: "method_not_allowed" });
+  }
+
+  if (isAutomatedRequest(request)) {
+    response.setHeader("X-Robots-Tag", "noindex, nofollow");
+    return response.status(204).end();
   }
 
   const body = getBody(request);
