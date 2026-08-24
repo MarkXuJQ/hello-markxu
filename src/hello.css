@@ -106,6 +106,141 @@ button {
   mix-blend-mode: multiply;
 }
 
+.hello-achievement {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(23, 37, 42, 0.46);
+  backdrop-filter: blur(5px);
+  animation: hello-achievement-backdrop-in 280ms ease-out both;
+}
+
+.hello-achievement__card {
+  position: relative;
+  width: min(100%, 25.5rem);
+  overflow: hidden;
+  border: 1px solid var(--hello-ink);
+  border-radius: 0.2rem;
+  background:
+    linear-gradient(90deg, var(--hello-yellow) 0 0) 1.15rem 1.15rem / 0.45rem 0.45rem no-repeat,
+    linear-gradient(90deg, var(--hello-accent) 0 0) calc(100% - 1.6rem) 3.35rem / 0.35rem 0.35rem no-repeat,
+    var(--hello-paper);
+  padding: 2.15rem 2rem 1.7rem;
+  text-align: center;
+  box-shadow:
+    0.45rem 0.45rem 0 var(--hello-ink),
+    0 1.4rem 3.5rem rgba(10, 17, 19, 0.28);
+  animation: hello-achievement-card-in 500ms 80ms cubic-bezier(0.2, 1.28, 0.34, 1)
+    both;
+}
+
+.hello-achievement__card::before,
+.hello-achievement__card::after {
+  position: absolute;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: var(--hello-accent);
+  content: "";
+}
+
+.hello-achievement__card::before {
+  top: 1.15rem;
+  right: 1.15rem;
+}
+
+.hello-achievement__card::after {
+  bottom: 1.15rem;
+  left: 1.15rem;
+  background: var(--hello-yellow);
+}
+
+.hello-achievement__eyebrow {
+  margin: 0;
+  color: var(--hello-accent-deep);
+  font-family: var(--font-code);
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.hello-achievement__trophy {
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin: 0.85rem auto 0.55rem;
+  image-rendering: pixelated;
+  filter: drop-shadow(0.24rem 0.24rem 0 rgba(23, 37, 42, 0.14));
+}
+
+.hello-achievement h2 {
+  margin: 0;
+  color: var(--hello-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 9vw, 3.15rem);
+  font-weight: 700;
+  letter-spacing: -0.09em;
+  line-height: 1;
+}
+
+.hello-achievement__message {
+  margin: 0.8rem 0 0;
+  color: var(--hello-muted);
+  font-size: 0.9rem;
+  line-height: 1.75;
+}
+
+.hello-achievement__date {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.3rem 0 0;
+  border-top: 1px solid var(--hello-line);
+  padding-top: 0.85rem;
+  color: var(--hello-muted);
+  font-family: var(--font-code);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+
+.hello-achievement__date strong {
+  color: var(--hello-ink);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.hello-achievement__dismiss {
+  min-width: 8.4rem;
+  margin-top: 1.35rem;
+  border: 1px solid var(--hello-ink);
+  border-radius: 0;
+  background: var(--hello-ink);
+  padding: 0.68rem 1rem;
+  color: var(--hello-paper);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0.2rem 0.2rem 0 var(--hello-accent);
+  transition:
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.hello-achievement__dismiss:hover,
+.hello-achievement__dismiss:focus-visible {
+  box-shadow: 0.08rem 0.08rem 0 var(--hello-accent);
+  transform: translate(0.12rem, 0.12rem);
+}
+
+.hello-achievement__dismiss:focus-visible {
+  outline: 3px solid rgba(239, 111, 79, 0.48);
+  outline-offset: 4px;
+}
+
 .hello-shell {
   position: relative;
   z-index: 1;
@@ -1192,6 +1327,28 @@ button {
   }
 }
 
+@keyframes hello-achievement-backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hello-achievement-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.86);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes hello-sticker-pop {
   0% {
     opacity: 0;
@@ -1387,6 +1544,14 @@ button {
 }
 
 @media (max-width: 430px) {
+  .hello-achievement {
+    padding: 1rem;
+  }
+
+  .hello-achievement__card {
+    padding: 1.8rem 1.35rem 1.4rem;
+  }
+
   .hello-title {
     font-size: clamp(4.3rem, 20vw, 7rem);
   }
@@ -1428,13 +1593,19 @@ button {
     transition: none;
   }
 
+  .hello-achievement__dismiss {
+    transition: none;
+  }
+
   .hello-title > em,
   .hello-title > span,
   .hello-hero__subtitle,
   .hello-lede,
   .hello-scan-counter,
   .hello-sticker,
-  .hello-scroll-cue {
+  .hello-scroll-cue,
+  .hello-achievement,
+  .hello-achievement__card {
     opacity: 1;
     animation: none;
   }

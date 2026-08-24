@@ -12,6 +12,7 @@ import { RatingBar } from "./ReactionBar";
 import { ScanCounter } from "./ScanCounter";
 import { TwikooComments } from "./TwikooComments";
 import { UmamiAnalytics } from "./UmamiAnalytics";
+import { AchievementUnlock } from "./AchievementUnlock";
 import "./hello.css";
 
 const CONTACT_QQ = "2960278146";
@@ -97,6 +98,7 @@ export function Hello() {
     <div className="hello-page">
       <div className="hello-page__noise" aria-hidden="true" />
       <UmamiAnalytics />
+      <AchievementUnlock />
 
       <main className="hello-shell">
         <section className="hello-hero" aria-labelledby="hello-title">
