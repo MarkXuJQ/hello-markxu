@@ -58,8 +58,24 @@ function getErrorMessage(status: number, payload: unknown) {
   if (code === "rating_not_configured") {
     return "评分服务还在准备中，请过一会儿再来。";
   }
+  if (status === 204) {
+    return "评分服务没有返回结果，请刷新页面后再试。";
+  }
   if (status === 404) return "评分服务还在准备中，请过一会儿再来。";
   return "评分暂时走丢了，但你的感受同样重要。";
+}
+
+async function readJsonResponse(response: Response): Promise<unknown | null> {
+  if (response.status === 204) return null;
+
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) return null;
+
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
 }
 
 function Star({ filled, size }: { filled: boolean; size: "lg" | "sm" }) {
@@ -101,7 +117,7 @@ export function RatingBar() {
         credentials: "same-origin",
         cache: "no-store",
       });
-      const payload: unknown = await response.json();
+      const payload = await readJsonResponse(response);
       if (!response.ok || !isRatingsData(payload)) {
         setServiceState("unavailable");
         setError(getErrorMessage(response.status, payload));
@@ -211,7 +227,7 @@ export function RatingBar() {
           update: Boolean(data.voted),
         }),
       });
-      const payload: unknown = await response.json();
+      const payload = await readJsonResponse(response);
 
       if (!response.ok || !isRatingsData(payload)) {
         setError(getErrorMessage(response.status, payload));
@@ -310,6 +326,8 @@ export function RatingBar() {
           <p className="hello-rating__hint">
             {serviceState === "loading"
               ? "正在看看大家留下的感受……"
+              : serviceState === "unavailable"
+                ? "评分暂时不可用，请稍后再试。"
               : isEditing
                 ? `目前是 ${RATING_LABELS[votedRating]}，选择新的感受吧。`
               : totalVotes > 0

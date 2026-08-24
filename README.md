@@ -48,7 +48,10 @@ prefetch requests. The remaining rate-limit key is a keyed hash of the
 Vercel-provided client address; it uses `RATING_COOKIE_SECRET` and is retained
 for 60 seconds. This filters ordinary automation without putting a CAPTCHA in
 front of genuine QR-code visitors, but cannot prove that every request came
-from a unique human being.
+from a unique human being. Ratings deliberately do not use User-Agent blocking:
+a false positive there could stop a real visitor from submitting a rating. The
+signed anonymous cookie, atomic Redis update, and rating rate limit provide the
+stronger protection for that endpoint.
 
 ## Umami
 
