@@ -98,10 +98,11 @@ export function Hello() {
     <div className="hello-page">
       <div className="hello-page__noise" aria-hidden="true" />
       <UmamiAnalytics />
-      <AchievementUnlock />
 
       <main className="hello-shell">
         <section className="hello-hero" aria-labelledby="hello-title">
+          <AchievementUnlock />
+
           <div className="hello-greeting">
             <h1 id="hello-title" className="hello-title">
               <em>唉？</em>

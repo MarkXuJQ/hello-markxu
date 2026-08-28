@@ -106,6 +106,46 @@ button {
   mix-blend-mode: multiply;
 }
 
+.hello-achievement-launcher {
+  position: absolute;
+  top: 1rem;
+  right: 0;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 1px solid var(--hello-ink);
+  border-radius: 0;
+  background: var(--hello-paper);
+  padding: 0;
+  color: var(--hello-ink);
+  font: inherit;
+  font-family: var(--font-code);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0.25rem 0.25rem 0 var(--hello-yellow);
+  transition:
+    box-shadow 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.hello-achievement-launcher:hover,
+.hello-achievement-launcher:focus-visible {
+  color: var(--hello-accent-deep);
+  box-shadow: 0.1rem 0.1rem 0 var(--hello-yellow);
+  transform: translate(0.15rem, 0.15rem);
+}
+
+.hello-achievement-launcher:focus-visible {
+  outline: 3px solid rgba(239, 111, 79, 0.35);
+  outline-offset: 4px;
+}
+
 .hello-achievement {
   position: fixed;
   inset: 0;
@@ -1594,6 +1634,10 @@ button {
   }
 
   .hello-achievement__dismiss {
+    transition: none;
+  }
+
+  .hello-achievement-launcher {
     transition: none;
   }
 
